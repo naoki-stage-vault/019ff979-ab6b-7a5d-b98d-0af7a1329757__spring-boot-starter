@@ -1,0 +1,47 @@
+COMPILER: "1.0"
+TAG: spring-boot-starter-v1
+IMAGE:
+  NAME: naoki/spring-boot
+  BASE: alpine:3.20
+  WORKDIR: /workspace/repo
+  PORTS:
+    - "${nki.service.backend.port}:8080"
+  CMD: ["sh"]
+  ENVIRONMENT:
+    ARGUMENTS:
+      JAVA_VERSION: "21"
+    VARIABLES:
+      JAVA_HOME: /usr/lib/jvm/java-21-openjdk
+      PATH: /usr/lib/jvm/java-21-openjdk/bin:/usr/sbin:/usr/bin:/sbin:/bin
+  BUILD:
+    - RUN: apk add --no-cache bash git curl unzip openjdk21-jdk
+  VERIFY:
+    - RUN: java --version
+    - RUN: git --version
+WORKFLOWS:
+  ENVIRONMENT:
+    CPU: "2"
+    MEMORY: "2048Mi"
+    TIMEOUT: "30m"
+    VARIABLES:
+      SPRING_PROFILES_ACTIVE: "${SPRING_PROFILES_ACTIVE:-development}"
+      SERVER_PORT: "${SERVER_PORT:-8080}"
+      APP_PUBLIC_URL: "${nki.service.backend.url:-http://localhost:8080}"
+      SPRING_DATASOURCE_URL: "${SPRING_DATASOURCE_URL:-jdbc:postgresql://localhost:5432/app}"
+      SPRING_DATASOURCE_USERNAME: "${SPRING_DATASOURCE_USERNAME:-postgres}"
+      SPRING_DATASOURCE_DRIVER: "${SPRING_DATASOURCE_DRIVER:-org.postgresql.Driver}"
+      SPRING_REDIS_HOST: "${SPRING_REDIS_HOST:-localhost}"
+      SPRING_REDIS_PORT: "${SPRING_REDIS_PORT:-6379}"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: "${SPRING_JPA_HIBERNATE_DDL_AUTO:-validate}"
+      SPRING_JPA_SHOW_SQL: "${SPRING_JPA_SHOW_SQL:-false}"
+      LOGGING_LEVEL_ROOT: "${LOGGING_LEVEL_ROOT:-INFO}"
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: "${MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE:-health,info,metrics}"
+  SCRIPTS:
+    SETUP:
+      - RUN: ./gradlew build -x test
+    RUN:
+      - RUN: ./gradlew bootRun
+    TEST:
+      - RUN: ./gradlew test
+    CHECK:
+      - RUN: ./gradlew check
